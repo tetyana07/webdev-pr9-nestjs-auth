@@ -1,34 +1,122 @@
 @host = http://localhost:3000
 
-### 1. Створити бренд
-# @name brand
-POST {{host}}/brands
+### 1. Реєстрація покупця
+POST {{host}}/auth/register
 Content-Type: application/json
 
 {
-  "name": "TechCorp"
+  "email": "buyer@example.com",
+  "password": "strongPassword123"
 }
 
-### 2. Створити товар з брендом і особливостями
+### 2. Реєстрація з коротким паролем (400)
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "123"
+}
+
+### 3. Повторна реєстрація (409)
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "buyer@example.com",
+  "password": "strongPassword123"
+}
+
+### 4. Логін з неправильним паролем (401)
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "buyer@example.com",
+  "password": "wrongPassword"
+}
+
+### 5. Логін покупця
+# @name loginBuyer
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "buyer@example.com",
+  "password": "strongPassword123"
+}
+
+### 6. Профіль без токена (401)
+GET {{host}}/auth/me
+
+### 7. Профіль з токеном
+GET {{host}}/auth/me
+Authorization: Bearer {{loginBuyer.response.body.accessToken}}
+
+### 8. Публічний перегляд товарів без токена
+GET {{host}}/gadgets
+
+### 9. Покупець створює товар (403)
+POST {{host}}/gadgets
+Authorization: Bearer {{loginBuyer.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "title": "Новий смартфон",
+  "price": 25000,
+  "warrantyMonths": 12,
+  "cpu": "A17",
+  "ramGb": 8
+}
+
+### 10. Реєстрація менеджера
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "manager@example.com",
+  "password": "manager123"
+}
+
+### 11. Логін менеджера (роль STORE_MANAGER виставлена в базі)
+# @name loginManager
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "manager@example.com",
+  "password": "manager123"
+}
+
+### 12. Менеджер створює товар (201)
 # @name gadget
 POST {{host}}/gadgets
+Authorization: Bearer {{loginManager.response.body.accessToken}}
 Content-Type: application/json
 
 {
-  "title": "Флагманський смартфон",
-  "price": 39999,
-  "warrantyMonths": 24,
+  "title": "Новий смартфон",
+  "price": 25000,
+  "warrantyMonths": 12,
   "cpu": "A17",
-  "ramGb": 8,
-  "brandId": "{{brand.response.body.id}}",
-  "features": ["5G", "OLED 120Hz"]
+  "ramGb": 8
 }
 
-### 3. Товар з вкладеним брендом
-GET {{host}}/gadgets/{{gadget.response.body.id}}
+### 13. Покупець видаляє товар (403)
+DELETE {{host}}/gadgets/{{gadget.response.body.id}}
+Authorization: Bearer {{loginBuyer.response.body.accessToken}}
 
-### 4. Фільтрація за особливістю
-GET {{host}}/gadgets?feature=5G
+### 14. Менеджер видаляє товар (204)
+DELETE {{host}}/gadgets/{{gadget.response.body.id}}
+Authorization: Bearer {{loginManager.response.body.accessToken}}
 
-### 5. Список товарів з брендами й особливостями
-GET {{host}}/gadgets
+### 15. Оновлення сесії через cookie
+# @name refresh
+POST {{host}}/auth/refresh
+
+### 16. Вихід
+POST {{host}}/auth/logout
+Authorization: Bearer {{refresh.response.body.accessToken}}
+
+### 17. Оновлення після виходу (401)
+POST {{host}}/auth/refresh
